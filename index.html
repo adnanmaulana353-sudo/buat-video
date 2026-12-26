@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Editor Referensi</title>
+<style>
+:root { --latar: #f3f1ec; --kartu: #fff; --teks: #1d1b18; --redup: #6a645b; --garis: #d5cfc4; --aksen: #a3271f; --hijau: #22663b; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --latar: #171513; --kartu: #211e1b; --teks: #f1ede6; --redup: #a9a196; --garis: #3e3933; --aksen: #e0584c; --hijau: #74c48f; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--latar); color: var(--teks); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+main { max-width: 620px; margin: 0 auto; padding: 28px 16px 60px; }
+h1 { font-size: 26px; margin: 0 0 20px; } h2 { font-size: 18px; margin: 36px 0 12px; }
+.langkah { background: var(--kartu); border: 1px solid var(--garis); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+.judul { display: block; font-weight: 650; margin-bottom: 8px; }
+.kecil { color: var(--redup); font-size: 14px; margin: 8px 0 0; }
+input[type=text], input[type=url], input[type=password], textarea { width: 100%; font: inherit; color: inherit; background: var(--latar); border: 1px solid var(--garis); border-radius: 8px; padding: 11px 12px; }
+input[type=file] { width: 100%; font: inherit; } textarea { min-height: 90px; resize: vertical; }
+:focus-visible { outline: 3px solid var(--aksen); outline-offset: 2px; }
+.bentuk { display: flex; gap: 10px; } .bentuk label { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; border: 1px solid var(--garis); border-radius: 8px; cursor: pointer; }
+.bentuk label:has(:checked) { border-color: var(--aksen); box-shadow: inset 0 0 0 1px var(--aksen); } input[type=radio] { accent-color: var(--aksen); }
+button { font: inherit; font-weight: 650; min-height: 52px; width: 100%; border: 0; border-radius: 10px; background: var(--teks); color: var(--latar); cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; } button.tipis { width: auto; min-height: 44px; background: none; color: var(--redup); font-weight: 400; text-decoration: underline; padding: 0; }
+progress { width: 100%; height: 10px; accent-color: var(--aksen); } #status { min-height: 24px; margin: 12px 0 0; overflow-wrap: anywhere; } .salah { color: var(--aksen); font-weight: 600; }
+ul { list-style: none; padding: 0; margin: 0; } li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--garis); overflow-wrap: anywhere; } li a { color: var(--hijau); font-weight: 650; white-space: nowrap; padding: 10px 0; }
+a { color: inherit; } ol { padding-left: 20px; } ol li { display: list-item; border: 0; padding: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Editor Referensi</h1>
+
+<form id="masuk" class="langkah" hidden>
+  <strong>Sambungkan sekali saja</strong>
+  <ol>
+    <li><a id="buatKunci" target="_blank" rel="noopener">Buka halaman kunci GitHub</a>.</li>
+    <li>Di <b>Repository access</b>, pilih <b>Only select repositories</b>, lalu pilih <b>editor-referensi</b>.</li>
+    <li>Tekan <b>Generate token</b>, salin, lalu tempel di bawah.</li>
+  </ol>
+  <label class="judul" for="kunci">Kunci</label>
+  <input type="password" id="kunci" autocomplete="off" required>
+  <p class="kecil">Kunci hanya disimpan di browser ini dan hanya dikirim ke GitHub. Jangan isi di perangkat orang lain.</p>
+  <p id="salahKunci" class="salah" role="alert"></p>
+  <button>Sambungkan</button>
+</form>
+
+<div id="utama" hidden>
+<form id="isian">
+  <div class="langkah">
+    <label class="judul" for="link">1. Referensi</label>
+    <input type="url" id="link" placeholder="Tempel link reel Instagram">
+    <p class="kecil"><label for="reel">Atau pilih berkas videonya:</label></p>
+    <input type="file" id="reel" accept="video/*">
+  </div>
+  <div class="langkah">
+    <label class="judul" for="klip">2. Klip yang mau diedit</label>
+    <input type="file" id="klip" accept="video/*" required>
+    <p class="kecil">Klip orang bicara, maksimal 3 menit dan 500 MB.</p>
+  </div>
+  <div class="langkah">
+    <label class="judul" for="prompt">3. Prompt</label>
+    <textarea id="prompt" maxlength="4000" placeholder="Boleh kosong. Contoh: tegas, warna gelap, tekankan kata utang"></textarea>
+  </div>
+  <div class="langkah" role="radiogroup" aria-labelledby="jb">
+    <span class="judul" id="jb">4. Bentuk video</span>
+    <div class="bentuk"><label><input type="radio" name="bentuk" value="9:16" checked> Tegak 9:16</label><label><input type="radio" name="bentuk" value="16:9"> Mendatar 16:9</label></div>
+  </div>
+  <button id="buat">Buat video</button>
+</form>
+<progress id="maju" max="1" value="0" hidden></progress>
+<p id="status" role="status"></p>
+<h2>Hasil</h2>
+<ul id="hasil"><li>Memuat...</li></ul>
+<button type="button" class="tipis" id="keluar">Ganti kunci</button>
+</div>
+</main>
+<script>
+const REPO = 'adnanmaulana353-sudo/editor-referensi', API = 'https://api.github.com/repos/' + REPO, POTONG = 15e6, MAKS = 500e6, MAKS_DETIK = 180;
+const $ = id => document.getElementById(id);
+$('buatKunci').href = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({ name: 'Editor Referensi', description: 'Mengirim klip ke editor-referensi', target_name: REPO.split('/')[0], expires_in: 90, contents: 'write' });
+let kunci = localStorage.kunciGithub, sibuk = false;
+
+async function api(jalur, isi) {
+  const r = await fetch(API + jalur, { method: isi ? 'POST' : 'GET', cache: 'no-store', headers: { Authorization: 'Bearer ' + kunci, Accept: 'application/vnd.github+json' }, body: isi && JSON.stringify(isi) });
+  if (r.ok) return r.status === 204 ? null : r.json();
+  const e = new Error(r.status === 401 ? 'Kunci salah atau sudah kedaluwarsa. Tekan "Ganti kunci".' : r.status === 403 || r.status === 404 ? 'Kunci tidak punya izin ke repo ini. Tekan "Ganti kunci" dan ulangi langkahnya.' : `GitHub menolak (${r.status}). Coba lagi sebentar lagi.`);
+  e.kode = r.status; throw e;
+}
+async function ulang(kerja) {
+  for (let i = 0; ; i++) try { return await kerja(); } catch (e) { if (i > 2 || (e.kode && e.kode < 500)) throw e; await new Promise(s => setTimeout(s, 2000 * (i + 1))); }
+}
+const base64 = potongan => new Promise((ya, tidak) => { const b = new FileReader(); b.onload = () => ya(b.result.slice(b.result.indexOf(',') + 1)); b.onerror = () => tidak(new Error('Berkas tidak bisa dibaca.')); b.readAsDataURL(potongan); });
+const durasi = berkas => new Promise(ya => { const v = document.createElement('video'), u = URL.createObjectURL(berkas), beres = d => { URL.revokeObjectURL(u); ya(d); }; v.preload = 'metadata'; v.onloadedmetadata = () => beres(v.duration); v.onerror = () => beres(0); v.src = u; });
+function kabar(s, salah) { $('status').textContent = s; $('status').className = salah ? 'salah' : ''; }
+
+async function kirim() {
+  const klip = $('klip').files[0], reel = $('reel').files[0], link = $('link').value.trim();
+  if (!reel && !link) throw new Error('Isi link reel referensi, atau pilih berkasnya.');
+  if (!klip) throw new Error('Pilih klip yang mau diedit.');
+  if (klip.size + (reel?.size ?? 0) > MAKS) throw new Error('Berkas terlalu besar. Batasnya 500 MB.');
+  if (await durasi(klip) > MAKS_DETIK + 1) throw new Error('Klip lebih dari 3 menit. Potong dulu.');
+  const id = Date.now().toString(36), total = klip.size + (reel?.size ?? 0), tree = []; let sudah = 0;
+  for (const [nama, f] of [['klip', klip], ['reel', reel]]) if (f) for (let i = 0; i * POTONG < f.size; i++) {
+    const p = f.slice(i * POTONG, (i + 1) * POTONG), content = await base64(p), { sha } = await ulang(() => api('/git/blobs', { content, encoding: 'base64' }));
+    tree.push({ path: `${nama}.${String(i).padStart(3, '0')}`, mode: '100644', type: 'blob', sha }); sudah += p.size;
+    $('maju').value = sudah / total; kabar(`Mengunggah ${Math.round(sudah / total * 100)}%. Jangan tutup halaman ini.`);
+  }
+  const t = await api('/git/trees', { tree }), c = await api('/git/commits', { message: 'Kiriman ' + id, tree: t.sha, parents: [] });
+  await api('/git/refs', { ref: 'refs/heads/kirim/' + id, sha: c.sha });
+  const nama = klip.name.replace(/\.\w+$/, '').slice(0, 60);
+  await api('/dispatches', { event_type: 'buat_video', client_payload: { link, klip: 'kirim/' + id, prompt: $('prompt').value.trim(), bentuk: document.querySelector('[name=bentuk]:checked').value, nama } });
+  const a = antre(); a.push({ id, nama, sejak: Date.now() }); localStorage.antre = JSON.stringify(a);
+}
+const antre = () => JSON.parse(localStorage.antre || '[]');
+
+async function muat() {
+  let rilis; try { rilis = await api('/releases?per_page=20'); } catch (e) { if (!sibuk) kabar(e.message, true); return; }
+  const tag = new Set(rilis.map(r => r.tag_name)), sisa = antre().filter(a => !tag.has('video-' + a.id)); localStorage.antre = JSON.stringify(sisa);
+  const baris = (teks, link) => { const li = document.createElement('li'), s = document.createElement('span'); s.textContent = teks; li.append(s); if (link) { const a = document.createElement('a'); a.href = link; a.textContent = 'Unduh'; li.append(a); } return li; };
+  const L = [...sisa.reverse().map(a => { const m = Math.floor((Date.now() - a.sejak) / 6e4); return baris(m > 200 ? `${a.nama}: tidak ada kabar, coba kirim lagi` : `${a.nama}: sedang dibuat, ${m} menit`); }),
+    ...rilis.map(r => { const v = r.assets.find(x => x.name === 'HASIL_VIDEO.mp4'); return v ? baris(r.name, v.browser_download_url) : /^GAGAL/.test(r.body ?? '') ? baris(`${r.name}: ${r.body}`) : null; }).filter(Boolean)];
+  $('hasil').replaceChildren(...(L.length ? L : [baris('Belum ada video.')]));
+}
+function tampil() { $('masuk').hidden = !!kunci; $('utama').hidden = !kunci; if (kunci) muat(); }
+
+$('masuk').onsubmit = async e => {
+  e.preventDefault(); kunci = $('kunci').value.trim(); $('salahKunci').textContent = '';
+  try { await api('/releases?per_page=1'); localStorage.kunciGithub = kunci; $('kunci').value = ''; kabar(''); tampil(); }
+  catch (x) { kunci = null; $('salahKunci').textContent = x.kode ? 'Kunci ditolak. Pastikan repo editor-referensi sudah dipilih, lalu salin ulang.' : 'Tidak bisa menghubungi GitHub. Periksa internetmu.'; }
+};
+$('keluar').onclick = () => { localStorage.removeItem('kunciGithub'); kunci = null; tampil(); };
+$('isian').onsubmit = async e => {
+  e.preventDefault(); if (sibuk) return; sibuk = $('buat').disabled = true; $('maju').value = 0; $('maju').hidden = false; kabar('Menyiapkan berkas...');
+  try { await kirim(); kabar('Terkirim. Halaman dan laptop boleh ditutup. Hasilnya muncul di bawah.'); $('klip').value = $('reel').value = ''; }
+  catch (x) { kabar(x.kode || !(x instanceof TypeError) ? x.message : 'Internet terputus. Tekan Buat video lagi.', true); }
+  sibuk = $('buat').disabled = false; $('maju').hidden = true; muat();
+};
+addEventListener('beforeunload', e => { if (sibuk) e.preventDefault(); });
+setInterval(() => { if (kunci && !document.hidden) muat(); }, 30000);
+tampil();
+</script>
+</body>
+</html>
